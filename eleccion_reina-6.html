@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elección de Reina</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#fff0f7,#f3e8ff);color:#292033}
+header{text-align:center;padding:38px 20px 25px;background:linear-gradient(135deg,#8e44ad,#d63384);color:white}
+h1{margin:0;font-size:clamp(30px,7vw,52px)}header p{margin:10px 0 0;font-size:18px}
+.container{max-width:1000px;margin:30px auto;padding:0 18px}
+.notice{background:white;border-radius:18px;padding:18px;text-align:center;box-shadow:0 8px 25px #00000012;margin-bottom:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+.card{background:white;border-radius:22px;overflow:hidden;box-shadow:0 10px 28px #00000018;transition:.2s;border:3px solid transparent}
+.card:hover{transform:translateY(-4px)}.card.selected{border-color:#d63384}
+.photo{height:230px;background:linear-gradient(135deg,#ead5ff,#ffd7e9);display:flex;align-items:center;justify-content:center;font-size:65px}
+.info{padding:18px;text-align:center}.info h2{margin:0 0 7px}.info p{margin:0 0 15px;color:#6b6072}
+button{border:0;border-radius:12px;padding:12px 20px;font-size:16px;font-weight:bold;cursor:pointer;background:#d63384;color:white;width:100%}
+button:hover{background:#b52b70}.results{margin-top:30px;background:white;border-radius:20px;padding:22px;box-shadow:0 8px 25px #00000012}
+.result{margin:15px 0}.bar{height:14px;background:#eee;border-radius:20px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,#8e44ad,#d63384);width:0}
+#message{font-weight:bold;text-align:center;margin-top:18px}
+.reset{background:#777;margin-top:15px}
+</style>
+</head>
+<body>
+<header>
+  <h1>👑 Elección de Reina 👑</h1>
+  <p>Elegí a tu candidata favorita</p>
+</header>
+
+<div class="container">
+  <div class="notice">
+    <strong>Votación</strong><br>
+    Seleccioná una candidata y presioná “Votar”. Solo se permite un voto por dispositivo.
+  </div>
+
+  <div class="grid" id="candidates"></div>
+  <div id="message"></div>
+
+  <div class="results">
+    <h2>📊 Resultados</h2>
+    <div id="results"></div>
+  </div>
+</div>
+
+<script>
+const candidates = [
+  {name:"Candidata 1", emoji:"👸"},
+  {name:"Candidata 2", emoji:"👸"},
+  {name:"Candidata 3", emoji:"👸"},
+  {name:"Candidata 4", emoji:"👸"}
+];
+
+let votes = JSON.parse(localStorage.getItem("reinaVotes") || "{}");
+let voted = localStorage.getItem("reinaAlreadyVoted") === "true";
+let selected = null;
+
+candidates.forEach(c => { if(votes[c.name] === undefined) votes[c.name]=0; });
+
+function render(){
+  const grid=document.getElementById("candidates");
+  grid.innerHTML="";
+  candidates.forEach((c,i)=>{
+    const card=document.createElement("div");
+    card.className="card" + (selected===i ? " selected":"");
+    card.innerHTML=`
+      <div class="photo">${c.emoji}</div>
+      <div class="info">
+        <h2>${c.name}</h2>
+        <p>Candidata Nº ${i+1}</p>
+        <button ${voted?"disabled":""}>${voted?"Voto realizado":"Votar"}</button>
+      </div>`;
+    card.querySelector("button").onclick=()=>{
+      if(voted)return;
+      selected=i;
+      document.querySelectorAll(".card").forEach(x=>x.classList.remove("selected"));
+      card.classList.add("selected");
+      castVote();
+    };
+    grid.appendChild(card);
+  });
+  renderResults();
+}
+
+function castVote(){
+  const c=candidates[selected];
+  votes[c.name]++;
+  localStorage.setItem("reinaVotes",JSON.stringify(votes));
+  localStorage.setItem("reinaAlreadyVoted","true");
+  voted=true;
+  document.getElementById("message").textContent="✅ ¡Tu voto fue registrado!";
+  render();
+}
+
+function renderResults(){
+  const total=Object.values(votes).reduce((a,b)=>a+b,0);
+  document.getElementById("results").innerHTML=candidates.map(c=>{
+    const pct=total ? Math.round(votes[c.name]/total*100):0;
+    return `<div class="result"><strong>${c.name}</strong> — ${votes[c.name]} voto(s) (${pct}%)<div class="bar"><div class="fill" style="width:${pct}%"></div></div></div>`;
+  }).join("");
+}
+
+render();
+</script>
+</body>
+</html>
