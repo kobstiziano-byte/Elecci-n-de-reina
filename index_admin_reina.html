@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elección de Reina</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#fff0f7,#f3e8ff);color:#292033}
+header{text-align:center;padding:34px 18px;background:linear-gradient(135deg,#8e44ad,#d63384);color:#fff}
+h1{margin:0;font-size:clamp(30px,8vw,48px)}header p{margin:8px 0 0}
+.wrap{max-width:1000px;margin:25px auto;padding:0 16px}.box{background:#fff;border-radius:20px;padding:20px;margin-bottom:20px;box-shadow:0 8px 25px #0001}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+.card{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 20px #0002;text-align:center;border:3px solid transparent}
+.photo{height:220px;background:linear-gradient(135deg,#ead5ff,#ffd7e9);display:flex;align-items:center;justify-content:center;font-size:70px;overflow:hidden}
+.photo img{width:100%;height:100%;object-fit:cover}.info{padding:16px}.info h2{margin:0 0 6px}
+button,input{font:inherit}button{border:0;border-radius:10px;padding:11px 16px;cursor:pointer;font-weight:bold}
+.vote{width:100%;background:#d63384;color:#fff}.adminbtn{background:#292033;color:#fff}.danger{background:#b42318;color:#fff}.save{background:#8e44ad;color:#fff}
+input{width:100%;padding:10px;border:1px solid #ccc;border-radius:9px;margin:6px 0 12px}
+.hidden{display:none}.admin{border:2px solid #8e44ad}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+small{color:#6b6072}.result{margin:14px 0}.bar{height:12px;background:#eee;border-radius:20px;overflow:hidden}.fill{height:100%;background:#d63384}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>👑 Elección de Reina 👑</h1><p>Elegí a tu candidata favorita</p></header>
+<div class="wrap">
+<div class="box"><strong>Votación</strong><p>Seleccioná una candidata. Solo se permite un voto por dispositivo.</p></div>
+<div id="candidates" class="grid"></div>
+<div id="results" class="box"></div>
+<div class="box">
+<button class="adminbtn" onclick="login()">🔐 Panel de administrador</button>
+</div>
+<div id="adminPanel" class="box admin hidden">
+<h2>⚙️ Administrar candidatas</h2>
+<p><small>Los cambios se guardan en este navegador.</small></p>
+<div id="adminList"></div>
+<hr>
+<h3>➕ Agregar candidata</h3>
+<label>Nombre</label><input id="newName" placeholder="Nombre de la candidata">
+<label>Foto (URL opcional)</label><input id="newPhoto" placeholder="https://.../foto.jpg">
+<button class="save" onclick="addCandidate()">Agregar candidata</button>
+<button class="danger" onclick="resetVotes()">Reiniciar votos</button>
+</div>
+</div>
+<script>
+const PASSWORD="REINA2026"; // Cambiala antes de publicar si querés otra.
+const defaultCandidates=[
+{name:"Candidata 1",photo:"",votes:0},
+{name:"Candidata 2",photo:"",votes:0},
+{name:"Candidata 3",photo:"",votes:0},
+{name:"Candidata 4",photo:"",votes:0}
+];
+let candidates=JSON.parse(localStorage.getItem("reinaCandidates")||"null")||defaultCandidates;
+let voted=localStorage.getItem("reinaAlreadyVoted")==="true";
+
+function save(){localStorage.setItem("reinaCandidates",JSON.stringify(candidates))}
+function render(){
+ const g=document.getElementById("candidates");
+ g.innerHTML=candidates.map((c,i)=>`
+ <div class="card"><div class="photo">${c.photo?`<img src="${esc(c.photo)}" alt="">`:"👸"}</div>
+ <div class="info"><h2>${esc(c.name)}</h2><small>Candidata Nº ${i+1}</small>
+ <button class="vote" onclick="vote(${i})" ${voted?"disabled":""}>${voted?"Voto realizado":"Votar"}</button></div></div>`).join("");
+ const total=candidates.reduce((s,c)=>s+c.votes,0);
+ document.getElementById("results").innerHTML="<h2>📊 Resultados</h2>"+
+ candidates.map(c=>{let p=total?Math.round(c.votes/total*100):0;return `<div class="result"><b>${esc(c.name)}</b> — ${c.votes} voto(s) (${p}%)<div class="bar"><div class="fill" style="width:${p}%"></div></div></div>`}).join("");
+ renderAdmin();
+}
+function vote(i){if(voted)return;candidates[i].votes++;voted=true;localStorage.setItem("reinaAlreadyVoted","true");save();render();alert("✅ ¡Tu voto fue registrado!")}
+function login(){let p=prompt("Contraseña de administrador:");if(p===PASSWORD){document.getElementById("adminPanel").classList.remove("hidden");renderAdmin()}else if(p!==null)alert("❌ Contraseña incorrecta")}
+function renderAdmin(){
+ document.getElementById("adminList").innerHTML=candidates.map((c,i)=>`
+ <div class="box"><b>Candidata Nº ${i+1}</b>
+ <label>Nombre</label><input id="n${i}" value="${esc(c.name)}">
+ <label>Foto (URL)</label><input id="p${i}" value="${esc(c.photo)}">
+ <button class="save" onclick="updateCandidate(${i})">Guardar</button>
+ <button class="danger" onclick="removeCandidate(${i})">Eliminar</button></div>`).join("");
+}
+function updateCandidate(i){candidates[i].name=document.getElementById("n"+i).value.trim()||"Sin nombre";candidates[i].photo=document.getElementById("p"+i).value.trim();save();render();alert("✅ Cambios guardados")}
+function addCandidate(){let n=document.getElementById("newName").value.trim();if(!n)return alert("Escribí un nombre.");candidates.push({name:n,photo:document.getElementById("newPhoto").value.trim(),votes:0});save();document.getElementById("newName").value="";document.getElementById("newPhoto").value="";render()}
+function removeCandidate(i){if(confirm("¿Eliminar esta candidata?")){candidates.splice(i,1);save();render()}}
+function resetVotes(){if(confirm("¿Reiniciar todos los votos?")){candidates.forEach(c=>c.votes=0);localStorage.removeItem("reinaAlreadyVoted");save();voted=false;render()}}
+function esc(s){return String(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+render();
+</script>
+</body>
+</html>
